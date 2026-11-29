@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Builds the gem for release, with every packaged file readable by anyone.
+#
+# RubyGems keeps each file's mode as it is on disk, and git doesn't record
+# read permissions, so a checkout made under a strict umask packs a gem that
+# only its installer can read (0.4.0 shipped that way). This makes the files
+# world-readable first, builds, and checks the built gem before you push it.
+#
+#   bin/release          # builds pkg/unmagic-passkeys-<version>.gem
+#   gem push pkg/unmagic-passkeys-<version>.gem
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+files=$(ruby -e 'spec = Gem::Specification.load("unmagic-passkeys.gemspec"); puts spec.files')
+echo "$files" | xargs chmod a+r
+echo "$files" | xargs -n1 dirname | sort -u | xargs chmod a+rx
+
+mkdir -p pkg
+version=$(ruby -e 'puts Gem::Specification.load("unmagic-passkeys.gemspec").version')
+gem build unmagic-passkeys.gemspec --output "pkg/unmagic-passkeys-$version.gem" >/dev/null
+
+unreadable=$(tar -xOf "pkg/unmagic-passkeys-$version.gem" data.tar.gz | tar -tvzf - | awk '$1 !~ /^-r..r..r/ && $1 !~ /^d/ {print $NF}')
+if [ -n "$unreadable" ]; then
+  echo "pkg/unmagic-passkeys-$version.gem has files not everyone can read:" >&2
+  echo "$unreadable" >&2
+  exit 1
+fi
+echo "pkg/unmagic-passkeys-$version.gem: every file readable. Push it with:"
+echo "  gem push pkg/unmagic-passkeys-$version.gem"

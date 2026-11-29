@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-29
+
+### Fixed
+- Every file in the 0.4.0 gem was packaged readable only by its owner (mode
+  0600), so an app whose image installs gems as one user and runs as another
+  couldn't `require "unmagic/passkeys"`. 0.4.1 is the same code with normal
+  permissions; `bin/release` now builds the gem and refuses to finish if any
+  packaged file isn't world-readable.
+
+## [0.4.0] - 2026-11-24
+
+### Added
+- `related_origins` configuration (WebAuthn Related Origin Requests): origins
+  on other domains whose passkeys share this relying party. A cross-origin
+  ceremony from a listed origin is accepted instead of rejected.
+
 ## [0.3.0] - 2026-07-14
 
 ### Added
